@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Grid, Environment } from '@react-three/drei';
+import { OrbitControls, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import { SceneNode, TransformMode, Transform3D, CameraPreset } from '../../core/types';
 import { TransformGizmo } from './TransformGizmo';
@@ -16,6 +16,7 @@ interface Viewport3DProps {
   cameraPreset: CameraPreset;
   onSetCameraPreset: (preset: CameraPreset) => void;
   isWireframeGlobal: boolean;
+  isDarkMode: boolean;
 }
 
 // Single Rendered 3D Mesh
@@ -85,15 +86,14 @@ const MeshRenderer: React.FC<{
         emissive={mat.emission}
         emissiveIntensity={mat.emissionIntensity}
         wireframe={isWireframeGlobal || mat.wireframe}
-        roughnessMap={null}
         toneMapped={false}
       />
 
-      {/* Selection Glow Outline */}
+      {/* Selection Outline */}
       {isSelected && (
         <lineSegments>
           <edgesGeometry args={[meshRef.current?.geometry || new THREE.BoxGeometry(1, 1, 1)]} />
-          <lineBasicMaterial color="#ff9800" linewidth={2} />
+          <lineBasicMaterial color="#f97316" linewidth={2} />
         </lineSegments>
       )}
     </mesh>
@@ -110,6 +110,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   cameraPreset,
   onSetCameraPreset,
   isWireframeGlobal,
+  isDarkMode,
 }) => {
   const [selectedMesh, setSelectedMesh] = useState<THREE.Object3D | null>(null);
   const [isDraggingGizmo, setIsDraggingGizmo] = useState<boolean>(false);
@@ -137,9 +138,13 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   }, [cameraPreset]);
 
   return (
-    <div className="relative w-full h-full bg-studio-darkest overflow-hidden">
+    <div
+      className={`relative w-full h-full overflow-hidden transition-colors ${
+        isDarkMode ? 'bg-[#121316]' : 'bg-[#e2e8f0]'
+      }`}
+    >
       {/* 3D Orientation Axes & View Presets HUD */}
-      <CoordinateAxesHUD onSetCameraPreset={onSetCameraPreset} />
+      <CoordinateAxesHUD onSetCameraPreset={onSetCameraPreset} isDarkMode={isDarkMode} />
 
       <Canvas
         shadows
@@ -148,31 +153,35 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         onPointerMissed={() => onSelectNode(null)}
       >
         {/* Studio Lighting */}
-        <ambientLight intensity={0.6} />
+        <ambientLight intensity={isDarkMode ? 0.6 : 0.9} />
         <directionalLight
-          position={[8, 12, 8]}
-          intensity={1.5}
+          position={[8, 14, 8]}
+          intensity={isDarkMode ? 1.5 : 1.8}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
         />
-        <pointLight position={[-8, -5, -8]} intensity={0.5} color="#4d78cc" />
+        <pointLight
+          position={[-8, -5, -8]}
+          intensity={0.6}
+          color={isDarkMode ? '#4d78cc' : '#94a3b8'}
+        />
 
-        {/* Blender Style Ground Grid */}
+        {/* Clean Ground Grid */}
         <Grid
           position={[0, -0.01, 0]}
           args={[30, 30]}
           cellSize={0.5}
-          cellThickness={0.7}
-          cellColor="#333842"
+          cellThickness={0.8}
+          cellColor={isDarkMode ? '#333842' : '#cbd5e1'}
           sectionSize={2.5}
           sectionThickness={1.2}
-          sectionColor="#4d78cc"
+          sectionColor={isDarkMode ? '#4d78cc' : '#64748b'}
           fadeDistance={25}
           fadeStrength={1.5}
         />
 
-        {/* Master Scene Group for export and rendering */}
+        {/* Master Scene Group */}
         <group ref={sceneRef}>
           {nodes.map((node) => (
             <MeshRenderer

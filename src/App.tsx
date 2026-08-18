@@ -13,6 +13,9 @@ import { Viewport3D } from './components/viewport/Viewport3D';
 export function App() {
   const sceneGroupRef = useRef<THREE.Group | null>(null);
 
+  // Default to Light Studio Mode
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+
   // Initialize with a default futuristic Sci-Fi ship
   const initialData = MeshSynthesizer.synthesizeFromPrompt('spaceship');
   const [nodes, setNodes] = useState<SceneNode[]>(initialData.nodes);
@@ -40,7 +43,7 @@ export function App() {
     }
   };
 
-  // Keyboard Shortcuts (Blender Standard: G = Grab/Translate, R = Rotate, S = Scale, X/Del = Delete)
+  // Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
@@ -150,7 +153,11 @@ export function App() {
   };
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-studio-darkest text-slate-200 overflow-hidden font-sans">
+    <div
+      className={`w-screen h-screen flex flex-col overflow-hidden font-sans transition-colors ${
+        isDarkMode ? 'theme-dark bg-studio-darkest text-slate-200' : 'theme-light bg-slate-100 text-slate-800'
+      }`}
+    >
       {/* Top Menu & Tools Bar */}
       <TopToolbar
         onAddPrimitive={handleAddPrimitive}
@@ -161,6 +168,8 @@ export function App() {
         onToggleWireframeGlobal={() => setIsWireframeGlobal(!isWireframeGlobal)}
         onExport={handleExport}
         nodesCount={nodes.length}
+        isDarkMode={isDarkMode}
+        onToggleTheme={() => setIsDarkMode(!isDarkMode)}
       />
 
       {/* Main Studio Workspace (Left Outliner, Center 3D Viewport, Right Properties) */}
@@ -175,6 +184,7 @@ export function App() {
           onDeleteNode={handleDeleteNode}
           onDuplicateNode={handleDuplicateNode}
           onRenameNode={handleRenameNode}
+          isDarkMode={isDarkMode}
         />
 
         {/* Center: 3D Viewport */}
@@ -189,11 +199,16 @@ export function App() {
             cameraPreset={cameraPreset}
             onSetCameraPreset={setCameraPreset}
             isWireframeGlobal={isWireframeGlobal}
+            isDarkMode={isDarkMode}
           />
         </div>
 
         {/* Right: Coordinate & Transform Inspector + PBR Material Lab */}
-        <div className="w-72 h-full bg-studio-darker border-l border-studio-border flex flex-col overflow-y-auto">
+        <div
+          className={`w-72 h-full border-l flex flex-col overflow-y-auto transition-colors ${
+            isDarkMode ? 'bg-studio-darker border-studio-border' : 'bg-white border-slate-200'
+          }`}
+        >
           <TransformInspector
             selectedNode={selectedNode}
             transformMode={transformMode}
@@ -201,11 +216,13 @@ export function App() {
             onUpdateTransform={(transform) => {
               if (selectedId) handleTransformNode(selectedId, transform);
             }}
+            isDarkMode={isDarkMode}
           />
 
           <MaterialEditor
             selectedNode={selectedNode}
             onUpdateMaterial={handleUpdateMaterial}
+            isDarkMode={isDarkMode}
           />
         </div>
       </div>
@@ -214,6 +231,7 @@ export function App() {
       <AICopilotChat
         onAddGeneratedNodes={handleAddGeneratedNodes}
         onClearScene={handleClearScene}
+        isDarkMode={isDarkMode}
       />
     </div>
   );
